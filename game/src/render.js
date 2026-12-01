@@ -1,7 +1,7 @@
 // Sprout & Seasons — everything the player sees, drawn on one 2D canvas.
 // No images: sky, grass, beds, plants, the gardener and the HUD are all
 // drawn with canvas shapes, so the game ships as plain code.
-import { BEDS, CROPS, CROP_BY_ID, DAYS_PER_SEASON, DAY_SECONDS, GARDEN, PANEL, PLOT, POND, SEASONS, VIEW, growthStage } from './config.js';
+import { BEDS, CROPS, CROP_BY_ID, DAYS_PER_SEASON, DAY_SECONDS, GARDEN, PANEL, PLOT, POND, SEASONS, STAGE_NAMES, VIEW, growthStage } from './config.js';
 import { bedRect, isInSeason, plotRect, seasonOf } from './world.js';
 
 export const SCREEN_TITLE = 'title';
@@ -529,12 +529,45 @@ function drawPanel(ctx, world, ui) {
   text(ctx, ui.muted ? 'Sound: Off (M)' : 'Sound: On (M)', areas.mute.x + areas.mute.w / 2, areas.mute.y + 16, '700 12px system-ui, sans-serif', '#3a2c14', 'center');
 }
 
+// ---- hover tooltip --------------------------------------------------------
+
+/** What the plot under the mouse holds: crop, stage, soil and pest state. */
+function drawPlotTooltip(ctx, world, ui) {
+  const plot = world.plots[ui.hoverPlot];
+  if (!plot) return;
+  const lines = [];
+  if (!plot.cropId) {
+    const crop = CROP_BY_ID[world.selectedCrop];
+    lines.push(`Empty bed — click to plant ${crop.name}`);
+    lines.push(`Seeds in hand: ${world.seeds[crop.id]}  •  ${crop.growDays} days to grow`);
+    if (!isInSeason(crop, seasonOf(world).id)) lines.push('Out of season: grows at half speed');
+  } else {
+    const crop = CROP_BY_ID[plot.cropId];
+    const stage = growthStage(plot.progress);
+    lines.push(`${crop.name} — ${STAGE_NAMES[stage]}${stage === 4 ? '' : ` ${Math.floor(plot.progress * 100)}%`}`);
+    const soil = plot.moisture > 0.6 ? 'Soil: wet' : plot.moisture > 0.2 ? 'Soil: damp' : 'Soil: dry — water it!';
+    lines.push(soil);
+    if (plot.pest) lines.push('Pest here! Click to shoo it away');
+    else if (stage === 4) lines.push('Click to harvest');
+    else if (!isInSeason(crop, seasonOf(world).id)) lines.push('Out of season: grows at half speed');
+  }
+  const w = Math.max(...lines.map((l) => { ctx.font = '600 12px system-ui, sans-serif'; return ctx.measureText(l).width; })) + 24;
+  const h = lines.length * 20 + 14;
+  let x = (ui.mouseX ?? 0) + 18;
+  let y = (ui.mouseY ?? 0) + 14;
+  if (x + w > VIEW.width - 8) x = (ui.mouseX ?? w) - w - 12;
+  if (y + h > VIEW.height - 8) y = (ui.mouseY ?? h) - h - 12;
+  panel(ctx, x, y, w, h, 'rgba(40,30,12,0.92)');
+  lines.forEach((line, i) => text(ctx, line, x + 12, y + 16 + i * 20, '600 12px system-ui, sans-serif', i === 0 ? '#ffe9a8' : '#fff'));
+}
+
 // ---- screens --------------------------------------------------------------
 
 export function drawPlay(ctx, world, ui, time) {
   drawGarden(ctx, world, time, ui.hoverPlot);
   drawPanel(ctx, world, ui);
   drawHUD(ctx, world, ui.muted);
+  if (ui.hoverPlot >= 0) drawPlotTooltip(ctx, world, ui);
   if (world.daySales) {
     const s = world.daySales;
     panel(ctx, VIEW.width / 2 - 190, 120, 380, 40 + s.lines.length * 20, 'rgba(255,253,245,0.96)');

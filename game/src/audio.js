@@ -51,6 +51,7 @@ export class SoundBank {
   pest() { this.tone(220, 0.1, 'square', 0.07, 0, 330); this.tone(220, 0.1, 'square', 0.07, 0.12, 180); }
   shoo() { this.tone(660, 0.08, 'triangle', 0.15, 0, 990); }
   dayEnd() { this.tone(392, 0.12, 'triangle', 0.16); this.tone(523, 0.18, 'triangle', 0.16, 0.1); }
+  ready() { this.tone(784, 0.1, 'sine', 0.14); this.tone(1047, 0.18, 'sine', 0.14, 0.08); }
   season() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.16, i * 0.09)); }
   win() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.18, i * 0.11)); }
 

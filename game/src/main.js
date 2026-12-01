@@ -29,6 +29,8 @@ input.attach();
 const ui = {
   screen: SCREEN_TITLE,
   hoverPlot: -1,
+  mouseX: 0,
+  mouseY: 0,
   muted: false,
   time: 0,
   titleWorld: stageTitleGarden(),
@@ -157,6 +159,8 @@ function frame(now) {
       g.ty = Math.max(120, Math.min(680, g.y + (dy / len) * 90));
     }
     stepWorld(world, dt);
+    ui.mouseX = input.mouse.x;
+    ui.mouseY = input.mouse.y;
     ui.hoverPlot = plotAt(world, input.mouse.x, input.mouse.y);
     if (world.finished && ui.screen === SCREEN_PLAY) {
       ui.screen = SCREEN_OVER;
@@ -195,6 +199,19 @@ if (selfTest) {
         for (let i = 0; i < 6; i += 1) { if (!harvestPlot(world, i)) results.push(`harvest ${crops[i]} FAILED`); }
         if (!buySeed(world, 'carrot')) results.push('buy FAILED');
         refillCan(world);
+        // Natural growth path: plant, keep watered, step until it ripens.
+        world.selectedCrop = 'carrot';
+        world.sounds.length = 0;
+        plantSeed(world, 10);
+        let ripened = false;
+        for (let s = 0; s < 400 && !ripened; s += 1) {
+          if (s % 20 === 0) waterPlot(world, 10);
+          stepWorld(world, 0.5);
+          if (world.plots[10].progress >= 1) ripened = true;
+        }
+        if (!ripened) results.push('natural growth to ripe FAILED');
+        if (!world.sounds.includes('ready')) results.push('ready chime missing');
+        if (!world.floaters.some((f) => f.text.includes('is ready!'))) results.push('ready floater missing');
         // Play 25 days forward to reach the final summary.
         for (let d = 0; d < 25; d += 1) {
           for (let s = 0; s < 40; s += 1) stepWorld(world, 1);

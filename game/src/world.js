@@ -272,12 +272,21 @@ export function stepWorld(world, dt) {
   if (world.finished) return;
   world.dayTimer += dt;
   const weather = weatherOf(world);
-  for (const plot of world.plots) {
+  for (let i = 0; i < world.plots.length; i += 1) {
+    const plot = world.plots[i];
     if (plot.cropId && plot.progress < 1) {
       if (plot.pest) {
         plot.progress = Math.max(0, plot.progress - 0.004 * dt);
       } else if (plot.moisture > 0.05) {
+        const before = plot.progress;
         plot.progress = Math.min(1, plot.progress + growthRate(world, plot) * dt);
+        if (before < 1 && plot.progress >= 1) {
+          // A crop just ripened: celebrate it so the player notices.
+          const r = plotRect(i);
+          const crop = CROP_BY_ID[plot.cropId];
+          addFloater(world, r.x + r.width / 2, r.y + 8, `${crop.name} is ready!`, '#b8860b');
+          world.sounds.push('ready');
+        }
       }
     }
     plot.moisture = Math.max(0, plot.moisture - (weather.dryRate * dt) / (DAY_SECONDS * 0.55));
